@@ -17,7 +17,7 @@
 | --- | --- |
 | `meta.key` | `pucong_qianfan-tokenplan` |
 | `meta.version` | `1.0.0` |
-| 已发布标签 | `plugin/v1.0.0`（指向 `06dd5a0`） |
+| 当前版本标签 | `plugin/v1.0.0`（指向 `06dd5a0`；市场提交中） |
 | 社区提交路径 | `pucong/new-api-qianfan-tokenplan-plugin/plugin` |
 | GitHub | https://github.com/pucong/new-api-qianfan-tokenplan-plugin |
 | Gitee | https://gitee.com/pucong/new-api-qianfan-tokenplan-plugin |
