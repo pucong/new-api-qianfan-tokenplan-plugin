@@ -11,7 +11,8 @@ Install the plugin, create a Plugin channel (type 61), paste the plan dedicated 
 - **Stream usage**: adds `stream_options.include_usage` to streaming Chat so New API bills from upstream usage.
 - **Actionable errors**: maps plan-specific codes such as `token_plan_person_api_key_required`, `token_quota_exceeded` and `model_not_supported` to Chinese or English messages while keeping useful HTTP semantics.
 - **Simple settings**: default base URLs, error language and stream usage are channel plugin settings.
-- **Verified**: official JSON Schema validation, 28 local tests and mock end-to-end coverage.
+- **Model discovery**: besides the default list, `GET /v1/models` fetches the plan's current models.
+- **Verified**: official JSON Schema validation, 29 local tests and mock end-to-end coverage.
 
 ## Quick start
 
@@ -19,7 +20,7 @@ Requires New API **v1.0.0-rc.50** or later; **v1.0.0-rc.52** or later recommende
 
 1. Subscribe to Token Plan Personal in the Qianfan console and copy the dedicated API key from **My subscriptions**.
 2. Upload [`plugins/qianfan-tokenplan/1.0.0/plugin.js`](plugins/qianfan-tokenplan/1.0.0/plugin.js) in New API plugin management and enable it.
-3. Create a type 61 channel, choose **Qianfan Token Plan Personal**, leave the Base URL empty or use `https://qianfan.baidubce.com/v2/tokenplan/personal`, paste the key and select models.
+3. Create a type 61 channel, choose **Qianfan Token Plan Personal**, leave the Base URL empty or use `https://qianfan.baidubce.com/v2/tokenplan/personal`, paste the key, then use **Fetch models** or select models.
 4. Save and run the channel test. It sends a real request and consumes a small amount of plan quota.
 5. Call it with a New API token over OpenAI, Responses or Anthropic. See the [usage guide](docs/usage.md).
 
@@ -42,7 +43,9 @@ curl http://127.0.0.1:3000/v1/chat/completions \
 
 ## Models
 
-Declared models: `qianfan-code-latest`, `ernie-5.5-flash-preview`, `ernie-light-dt-1.0`, `deepseek-v4.1-flash-1017`, `deepseek-v4-pro-0813`, `glm-5.3`, `glm-5.3-flash`, `unlimited-ocr-2`.
+Declared models: `qianfan-code-latest`, `glm-5.4`, `glm-5.3`, `glm-5.3-flash`, `glm-5.2`, `glm-5.1`, `deepseek-v4-pro`, `deepseek-v4-pro-0813`, `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1017`, `deepseek-v4-flash-0731`, `ernie-5.5-flash-preview`, `ernie-light-dt-1.0`, `unlimited-ocr-2`.
+
+This is the union of the official documentation and a live `/models` list, used as the channel default. In the channel, use Fetch models to read the plan's current list through `/v1/models`.
 
 Points-only models are unavailable on token-based plans. `qianfan-code-latest` uses the model selected in the Qianfan console.
 

@@ -68,6 +68,18 @@ function responsesSse(model) {
   ];
 }
 
+function modelsJson() {
+  return JSON.stringify({
+    object: "list",
+    data: [
+      { id: "glm-5.4", object: "model", owned_by: "qianfan" },
+      { id: "glm-5.3", object: "model", owned_by: "qianfan" },
+      { id: "deepseek-v4.1-flash", object: "model", owned_by: "qianfan" },
+      { id: "unlimited-ocr-2", object: "model", owned_by: "qianfan" },
+    ],
+  });
+}
+
 function messagesJson(model) {
   return JSON.stringify({
     id: "msg_test",
@@ -137,6 +149,9 @@ export async function createMockUpstream() {
           return sendSse(res, messagesSse(model));
         }
         return send(res, 200, "application/json", messagesJson(model));
+      }
+      if (req.method === "GET" && pathname === "/models") {
+        return send(res, 200, "application/json", modelsJson());
       }
       send(res, 404, "text/plain", "404 page not found");
     });

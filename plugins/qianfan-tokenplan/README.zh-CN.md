@@ -25,10 +25,13 @@ locale: zh-CN
 | `POST /v1/chat/completions` | `/chat/completions` | 所有已声明模型 |
 | `POST /v1/responses` | `/responses` | 所有已声明模型 |
 | `POST /v1/messages` | Anthropic `/v1/messages` | 所有已声明模型 |
+| `GET /v1/models` | `/models` | 渠道页「获取模型」 |
 
-声明的模型参数：`qianfan-code-latest`、`ernie-5.5-flash-preview`、`ernie-light-dt-1.0`、`deepseek-v4.1-flash-1017`、`deepseek-v4-pro-0813`、`glm-5.3`、`glm-5.3-flash`、`unlimited-ocr-2`。
+声明的模型参数：`qianfan-code-latest`、`glm-5.4`、`glm-5.3`、`glm-5.3-flash`、`glm-5.2`、`glm-5.1`、`deepseek-v4-pro`、`deepseek-v4-pro-0813`、`deepseek-v4.1-flash`、`deepseek-v4.1-flash-1017`、`deepseek-v4-flash-0731`、`ernie-5.5-flash-preview`、`ernie-light-dt-1.0`、`unlimited-ocr-2`。
 
-`qianfan-code-latest` 使用 Token Plan 控制台里选择的模型。百度标注「仅积分制」的模型在 Token 制套餐中不可用，会返回 `model_not_supported`。
+默认列表是官方文档与实测 `/models` 的并集。渠道表单里点「获取模型」可通过 `/v1/models` 拉取当前套餐的真实列表；上游未返回时会把 `qianfan-code-latest` 补到最前面。
+
+`qianfan-code-latest` 使用 Token Plan 控制台里选择的模型（实测解析为 `deepseek-v4-pro`）。百度标注「仅积分制」的模型在 Token 制套餐中不可用，会返回 `model_not_supported`。
 
 ## 计费
 
@@ -49,6 +52,6 @@ curl http://127.0.0.1:3000/v1/chat/completions \
 
 - 仅支持个人版。企业版的地址和 Key 不同。
 - 不支持余额/剩余额度查询：千帆没有公开接口，请到控制台查看。
-- 模型列表是静态的，百度调整后需要发布新插件版本。
+- 默认模型列表只是兜底；「获取模型」会读取套餐当前列表。上游结构变化时抓取可能失败，需要插件更新。
 - 专属 Key 只能用于 Token Plan 地址。
 - 百度只允许个人版在交互式编程和智能体工具中使用。不要用于自动化、应用后端、转售或公开共享；违规可能导致订阅暂停或 Key 封禁。

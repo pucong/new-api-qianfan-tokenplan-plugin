@@ -35,12 +35,18 @@ export const meta = {
   baseUrl: "https://qianfan.baidubce.com/v2/tokenplan/personal",
   models: [
     "qianfan-code-latest",
-    "ernie-5.5-flash-preview",
-    "ernie-light-dt-1.0",
-    "deepseek-v4.1-flash-1017",
-    "deepseek-v4-pro-0813",
+    "glm-5.4",
     "glm-5.3",
     "glm-5.3-flash",
+    "glm-5.2",
+    "glm-5.1",
+    "deepseek-v4-pro",
+    "deepseek-v4-pro-0813",
+    "deepseek-v4.1-flash",
+    "deepseek-v4.1-flash-1017",
+    "deepseek-v4-flash-0731",
+    "ernie-5.5-flash-preview",
+    "ernie-light-dt-1.0",
     "unlimited-ocr-2",
   ],
   relay: [
@@ -57,6 +63,11 @@ export const meta = {
     {
       incoming_path: "/v1/messages",
       upstream_path: "{config.anthropicBaseUrl}/v1/messages",
+      converter: "plugin",
+    },
+    {
+      incoming_path: "/v1/models",
+      upstream_path: "/models",
       converter: "plugin",
     },
   ],
@@ -399,6 +410,25 @@ function mapError(ctx, status, parsed) {
   };
 }
 
+function modelListWithAlias(body) {
+  let parsed = null;
+  try {
+    parsed = JSON.parse(body);
+  } catch (error) {
+    return null;
+  }
+  if (!parsed || !Array.isArray(parsed.data)) {
+    return null;
+  }
+  for (const item of parsed.data) {
+    if (item && item.id === "qianfan-code-latest") {
+      return null;
+    }
+  }
+  parsed.data.unshift({ id: "qianfan-code-latest", object: "model", owned_by: "qianfan" });
+  return parsed;
+}
+
 function protocolErrorType(ctx, type) {
   if (ctx && ctx.path === MESSAGES_PATH && (type === "server_error" || type === "timeout_error")) {
     return "api_error";
@@ -491,6 +521,12 @@ export function prepareRequest(ctx, request) {
 export function convertResponse(ctx, response) {
   const status = response && Number(response.status);
   if (status >= 200 && status < 300) {
+    if (ctx && ctx.path === "/v1/models" && typeof response.body === "string") {
+      const withAlias = modelListWithAlias(response.body);
+      if (withAlias) {
+        return { body: withAlias, contentType: responseContentType(response, "application/json") };
+      }
+    }
     if (typeof response.body === "string") {
       return {
         body: response.body,

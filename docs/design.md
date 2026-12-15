@@ -94,13 +94,14 @@ flowchart LR
 
 ## 6. 路由与协议映射
 
-插件声明三条路由，全部使用 `converter: "plugin"` 和 `nativeResponse: true`。
+插件声明四条路由：三条对话路由，一条模型发现管理路由。对话路由使用 `converter: "plugin"` 和 `nativeResponse: true`。
 
 | 客户端路径 | 上游路径 | 客户端协议 | 上游协议 | 转换方式 |
 | --- | --- | --- | --- | --- |
 | `POST /v1/chat/completions` | `/chat/completions` | OpenAI Chat | OpenAI Chat | 原生透传 |
 | `POST /v1/responses` | `/responses` | OpenAI Responses | OpenAI Responses | 原生透传 |
 | `POST /v1/messages` | `{config.anthropicBaseUrl}/v1/messages` | Anthropic Messages | Anthropic Messages | 原生透传 |
+| `GET /v1/models` | `/models` | 管理请求 | OpenAI 模型列表 | 2xx 原样返回 |
 
 为什么原生透传：
 
@@ -108,11 +109,13 @@ flowchart LR
 - 用 `nativeResponse: true` 让 New API 把 2xx 响应原样交给对应协议处理器，避免逐事件反序列化和重新序列化，保留思考、工具调用、缓存用量等字段。
 - 只有在非 2xx 时才进入 `convertResponse` 做错误映射，所以正常请求没有额外的协议转换成本。
 - 不用 `openai_responses_to_openai_chat_completions` 之类的转换器，避免 Responses 的 `input`、`reasoning`、`tools` 在 Chat 往返中丢失语义。
+- `/v1/models` 是 New API 的管理路由，用于渠道页「获取模型」；它读取上游 `/models` 的 OpenAI 模型列表，不产生对话计费。
 
 关于模型：
 
-- `meta.models` 声明 8 个官方模型参数，管理员在渠道里勾选实际需要的模型。
-- `qianfan-code-latest` 是「控制台选择模型」模式：实际模型由 Token Plan 详情页的模型选择列表决定；适合不想在客户端写死模型的场景。
+- `meta.models` 声明 14 个默认模型参数，是官方文档与实测 `/models` 的并集；管理员在渠道里勾选实际需要的模型。
+- `GET /v1/models` 让渠道页「获取模型」拉取当前套餐的真实列表，避免把默认列表当成套餐承诺；如果上游列表没有 `qianfan-code-latest`，插件会把它补到最前面。
+- `qianfan-code-latest` 是「控制台选择模型」模式：实际模型由 Token Plan 详情页的模型选择列表决定；实测可解析到 `deepseek-v4-pro`。
 - 如果要精确计价或日志可读，建议使用显式模型名，例如 `glm-5.3`。
 
 ## 7. 请求处理流程
@@ -273,9 +276,13 @@ New API 负责对最终用户扣费，千帆负责对套餐额度扣减，两者
 
 - `tests/plugin.test.mjs`：官方 JSON Schema 校验、清单字段、模型列表、源码单文件/无 I/O 约束、`checkKey`。
 - `tests/hooks.test.mjs`：`convertRequest`、`prepareRequest`、错误映射、`convertResponse`、`convertStreamEvent`。
-- `tests/e2e.test.mjs`：本地 mock 千帆上游，验证 Chat、流式 Chat、Responses、Anthropic、错误路径和配置开关。
+- `tests/e2e.test.mjs`：本地 mock 千帆上游，验证 Chat、流式 Chat、Responses、Anthropic、模型发现、错误路径和配置开关。
 
-手工验证：
+当前共有 29 个本地测试，全部通过。
+
+真实上游验证（2026-12-15）：用真实 Token Plan 个人版订阅 Key 直接调用 Chat（流式/非流式）、Responses、Anthropic Messages 和 `/models`，均返回 200；流式 Chat 在注入 `stream_options.include_usage` 后返回带 `usage` 的最后一个 chunk；Anthropic 流式事件带 `usage`；上游 `/models` 返回 13 个模型，插件的 `/v1/models` 渠道视图补充 `qianfan-code-latest` 后为 14 个；`qianfan-code-latest` 解析为 `deepseek-v4-pro`。验证用的 Key 未写入仓库或日志。
+
+手工验证（宿主内）：
 
 1. 在 New API 插件管理上传 `plugin.js`，确认显示「已注册」。
 2. 创建类型 61 渠道，选择本插件，填入真实专属 Key，勾选模型。
@@ -285,12 +292,14 @@ New API 负责对最终用户扣费，千帆负责对套餐额度扣减，两者
 
 可选真实冒烟：设置环境变量 `QIANFAN_TOKENPLAN_KEY` 后运行 `npm run smoke`。该脚本会向真实千帆发一条极短请求，会产生少量套餐消耗。
 
+本开发环境没有运行中的 New API 实例和 Go 工具链，因此没有在宿主内执行插件编译与渠道测试；插件清单已通过官方 JSON Schema 校验，协议与 hook 已用真实上游验证。正式部署前请按上面的手工验证清单在目标实例上跑一遍。
+
 ## 15. 已知限制与后续
 
 | 限制 | 说明 | 后续可能 |
 | --- | --- | --- |
 | 无余额查询 | 没有公开的套餐剩余额度接口 | 若官方开放接口，可加 `buildBalanceRequest`/`parseBalance` |
-| 模型列表静态 | 模型参数来自官方文档，套餐差异由上游报错体现 | 若 `/models` 返回稳定结构，可加 `/v1/models` 路由 |
+| 模型发现依赖上游 `/models` | 默认列表是并集；若 `/models` 结构变化，渠道页抓取会失败，但静态默认列表仍可用。宿主可能仍按 `meta.models` 过滤，新增模型需更新插件或手动添加 | 持续跟随上游结构与模型上下线 |
 | 仅个人版 | 企业版地址和 Key 不同 | 可做独立插件或增加套餐选择配置 |
 | 不做交互式判断 | 无法可靠区分交互式与自动化 | 保持文档警示，必要时加请求频率软限制 |
 | 错误映射是尽力而为 | 上游可能新增未列出的 code | 未识别 code 保留上游状态和 message |
@@ -302,7 +311,7 @@ New API 负责对最终用户扣费，千帆负责对套餐额度扣减，两者
 - 每次发布新增 `plugins/qianfan-tokenplan/<version>/plugin.js`，不修改已发布版本。
 - 同步更新 `CHANGELOG.md`、`README.md`、`README.zh-CN.md`。
 - 发布前运行 `npm test`，并用官方 JSON Schema 校验。
-- 插件源码超过 1 MiB 时 New API 会拒绝上传；本插件约 18 KiB。
+- 插件源码超过 1 MiB 时 New API 会拒绝上传；本插件不到 20 KiB。
 
 ## 17. 参考资料
 

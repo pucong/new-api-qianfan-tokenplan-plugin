@@ -98,5 +98,30 @@ export function createHost(plugin, options = {}) {
     };
   }
 
-  return { baseUrl, config, apiKey, request };
+  async function fetchModels() {
+    const route = plugin.meta.relay.find((item) => item.incoming_path === "/v1/models");
+    if (!route) {
+      throw new Error("no /v1/models route");
+    }
+    const upstreamUrl = resolveUpstreamUrl(route.upstream_path, baseUrl, config);
+    const response = await fetch(upstreamUrl, {
+      method: "GET",
+      headers: { "Authorization": "Bearer " + apiKey },
+    });
+    const text = await response.text();
+    const responseHeaders = {};
+    response.headers.forEach((value, name) => {
+      responseHeaders[name] = value;
+    });
+    const mapped = plugin.convertResponse(
+      { baseUrl, path: "/v1/models", config, token: null, state: null },
+      { status: response.status, headers: responseHeaders, body: text },
+    );
+    if (!response.ok) {
+      return { ok: false, status: mapped.error ? mapped.error.status : response.status, error: mapped.error || null };
+    }
+    return { ok: true, status: response.status, body: mapped.body !== undefined ? mapped.body : text };
+  }
+
+  return { baseUrl, config, apiKey, request, fetchModels };
 }

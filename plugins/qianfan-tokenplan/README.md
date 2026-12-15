@@ -26,10 +26,13 @@ The channel test sends a real request and consumes a small amount of plan quota.
 | `POST /v1/chat/completions` | `/chat/completions` | all declared models |
 | `POST /v1/responses` | `/responses` | all declared models |
 | `POST /v1/messages` | Anthropic `/v1/messages` | all declared models |
+| `GET /v1/models` | `/models` | model discovery for the channel form |
 
-Declared model parameters: `qianfan-code-latest`, `ernie-5.5-flash-preview`, `ernie-light-dt-1.0`, `deepseek-v4.1-flash-1017`, `deepseek-v4-pro-0813`, `glm-5.3`, `glm-5.3-flash`, `unlimited-ocr-2`.
+Declared model parameters: `qianfan-code-latest`, `glm-5.4`, `glm-5.3`, `glm-5.3-flash`, `glm-5.2`, `glm-5.1`, `deepseek-v4-pro`, `deepseek-v4-pro-0813`, `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1017`, `deepseek-v4-flash-0731`, `ernie-5.5-flash-preview`, `ernie-light-dt-1.0`, `unlimited-ocr-2`.
 
-`qianfan-code-latest` uses the model selected in the Token Plan console. Models marked points-only by Baidu are unavailable on token-based plans and return `model_not_supported`.
+This default list is the union of the official documentation and a live `/models` list. Use **Fetch models** in the channel form to read the current plan list through `/v1/models`; the plugin prepends `qianfan-code-latest` when the upstream list omits it.
+
+`qianfan-code-latest` uses the model selected in the Token Plan console (a live test resolved to `deepseek-v4-pro`). Models marked points-only by Baidu are unavailable on token-based plans and return `model_not_supported`.
 
 ## Billing
 
@@ -50,6 +53,6 @@ curl http://127.0.0.1:3000/v1/chat/completions \
 
 - Personal plan only. Enterprise plan endpoints and keys are different.
 - No balance or remaining-quota query: Qianfan has no public API for it; check the console.
-- The model list is static and must be updated with a plugin release when Baidu changes it.
+- The default model list is a fallback. Fetch models reads the plan's current list; a changed upstream structure may make that fetch fail until a plugin update.
 - The dedicated key only works on Token Plan endpoints.
 - Baidu allows the personal plan only for interactive coding and agent tools. Do not use it for automation, application backends, resale or public sharing; a violation can suspend the subscription or ban the key.

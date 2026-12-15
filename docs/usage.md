@@ -69,7 +69,7 @@ https://gitee.com/pucong/new-api-qianfan-tokenplan-plugin/raw/master/plugins/qia
 | 名称 | 自定义，例如 `千帆 Token Plan` | 仅显示用 |
 | API 地址 | 留空，或 `https://qianfan.baidubce.com/v2/tokenplan/personal` | 不要包含 `/chat/completions`、`/responses` 或 `/v1`；留空时宿主会用插件默认地址 |
 | 密钥 | 专属 API Key | 多账号可一行一个；不要加 `Bearer`；不要填 New API 令牌 |
-| 模型 | 从列表勾选，或点「填入默认模型」 | 见第 5 节 |
+| 模型 | 从列表勾选，或点「获取模型」/「填入默认模型」 | 「获取模型」会调用插件 `/v1/models` 拉取当前套餐列表；见第 5 节 |
 | 分组 | 按需要选择 | 默认 `default` |
 | 优先级 / 权重 | 按需要 | 多渠道路由时使用 |
 | 插件设置 → Anthropic 协议地址 | 保持默认 | `https://qianfan.baidubce.com/anthropic/tokenplan/personal`；使用反向代理时再改 |
@@ -87,24 +87,30 @@ https://gitee.com/pucong/new-api-qianfan-tokenplan-plugin/raw/master/plugins/qia
 
 ### 只开放部分协议
 
-默认三条路由都开启。如果你的客户端只用 OpenAI Chat，可以在渠道详情里关闭 `/v1/responses` 和 `/v1/messages`，减少误用面。New API rc.52 起支持按渠道开关各条插件路由。
+默认三条对话路由都开启；`/v1/models` 是常开的管理路由。如果你的客户端只用 OpenAI Chat，可以在渠道详情里关闭 `/v1/responses` 和 `/v1/messages`，减少误用面。New API rc.52 起支持按渠道开关各条插件路由。
 
 ## 5. 模型与套餐
 
-插件默认列出以下模型参数：
+插件默认列出以下模型参数。这是官方文档与实测 `/models` 的并集，作为渠道默认值。
 
-| 模型参数 | 模型 | 套餐说明 |
+| 模型参数 | 模型 | 说明 |
 | --- | --- | --- |
-| `qianfan-code-latest` | 控制台选择的模型 | 实际模型由 Token Plan 详情页的模型选择列表决定；适合不想改客户端 model 的场景 |
-| `ernie-5.5-flash-preview` | ERNIE-5.5-Flash-Preview | 仅积分制 |
-| `ernie-light-dt-1.0` | ERNIE-Light-DT-1.0 | 仅积分制 |
-| `deepseek-v4.1-flash-1017` | DeepSeek-V4.1-Flash-1017 | 仅积分制 |
-| `deepseek-v4-pro-0813` | DeepSeek-V4-Pro | 官方标注即将下线，请关注控制台 |
+| `qianfan-code-latest` | 控制台选择的模型 | 实际模型由 Token Plan 详情页的模型选择列表决定；实测可解析到 `deepseek-v4-pro` |
+| `glm-5.4` | GLM-5.4 | 实测 `/models` 可见且可调用 |
 | `glm-5.3` | GLM-5.3 | 通用 |
 | `glm-5.3-flash` | GLM-5.3-Flash | 通用 |
-| `unlimited-ocr-2` | Unlimited-OCR-2 | 仅积分制，文档解析场景 |
+| `glm-5.2` | GLM-5.2 | 实测 `/models` 可见；以套餐为准 |
+| `glm-5.1` | GLM-5.1 | 实测 `/models` 可见且可调用 |
+| `deepseek-v4-pro` | DeepSeek-V4-Pro | 实测 `/models` 可见；以套餐为准 |
+| `deepseek-v4-pro-0813` | DeepSeek-V4-Pro 正式版 | 官方标注即将下线，请关注控制台 |
+| `deepseek-v4.1-flash` | DeepSeek-V4.1-Flash | 实测 `/models` 可见且可调用 |
+| `deepseek-v4.1-flash-1017` | DeepSeek-V4.1-Flash-1017 | 仅积分制（官方文档） |
+| `deepseek-v4-flash-0731` | DeepSeek-V4-Flash-0731 | 实测 `/models` 可见；以套餐为准 |
+| `ernie-5.5-flash-preview` | ERNIE-5.5-Flash-Preview | 仅积分制（官方文档） |
+| `ernie-light-dt-1.0` | ERNIE-Light-DT-1.0 | 仅积分制（官方文档） |
+| `unlimited-ocr-2` | Unlimited-OCR-2 | 仅积分制；文档解析场景 |
 
-> 模型范围和可用性以千帆控制台和官方文档为准。套餐升级、模型上下线后，插件清单不会自动变化；可以在渠道里手动添加或取消模型，必要时升级插件版本。
+> 模型范围和可用性以千帆控制台、`GET /v1/models` 和官方文档为准。渠道里点「获取模型」会通过插件的 `/v1/models` 路由拉取当前套餐的真实列表，并把 `qianfan-code-latest` 补到最前面；如果抓取失败，仍可使用上面的默认列表。套餐升级或模型上下线后，建议重新抓取，必要时升级插件版本。
 
 使用 `qianfan-code-latest` 时，先在 Token Plan 详情页选好模型；否则上游可能拒绝或调用到非预期模型。
 
@@ -215,6 +221,7 @@ wire_api = "responses"
 | 流式请求计费为 0 或明显偏低 | 上游没有返回 usage | 开启「流式请求返回用量」；检查上游是否支持 `stream_options` |
 | 渠道余额显示为空 | 插件没有实现余额查询 | 到千帆控制台「我的订阅」查看剩余额度 |
 | 请求返回 `model_price_error` 或未定价 | New API 缺少模型价格 | 在模型价格页为对应模型设置价格 |
+| 「获取模型」看不到某个新模型 | 上游新增模型，但插件默认列表尚未更新；宿主可能按默认列表过滤 | 升级插件，或在渠道里手动添加模型名 |
 
 ### 查看日志
 

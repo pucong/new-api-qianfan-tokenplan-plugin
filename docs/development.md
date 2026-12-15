@@ -49,16 +49,16 @@ npm install
 npm test
 ```
 
-测试内容：
+测试内容（29 个）：
 
 - 用官方 `v1.schema.json` 校验 `meta`。
-- 校验模型列表、路由、配置项、导出函数。
+- 校验模型列表、路由（含 `/v1/models` 模型发现）、配置项、导出函数。
 - 校验源码是单文件、无 `import` / `require` / `fetch` / `eval` / `process.env`，大小小于 1 MiB。
 - 校验 `checkKey` 的接受和拒绝规则。
 - 校验 `convertRequest` 的 `stream_options` 注入、非 Chat 路径不改 body、不修改原对象。
 - 校验 `prepareRequest` 的 `anthropic-version` 行为。
 - 校验所有已文档化错误码的状态、type、code、message，以及中英文切换。
-- 用本地 mock 千帆跑通 Chat、流式 Chat、Responses、Anthropic 和错误路径。
+- 用本地 mock 千帆跑通 Chat、流式 Chat、Responses、Anthropic、模型发现和错误路径。
 
 测试不会访问真实千帆，也不会消耗额度。
 
@@ -68,8 +68,8 @@ npm test
 | --- | --- |
 | `tests/helpers/plugin.mjs` | 加载插件、定位 schema |
 | `tests/helpers/config.mjs` | 应用 `channelConfig` 的默认值 |
-| `tests/helpers/upstream.mjs` | 本地 HTTP mock：`/chat/completions`、`/responses`、`/v1/messages`、错误注入、SSE |
-| `tests/helpers/host.mjs` | 模拟宿主：选路由、调 `convertRequest`、解析 `{config.*}` 地址、加 Bearer、调 `convertResponse` |
+| `tests/helpers/upstream.mjs` | 本地 HTTP mock：`/chat/completions`、`/responses`、`/v1/messages`、`/models`、错误注入、SSE |
+| `tests/helpers/host.mjs` | 模拟宿主：选路由、调 `convertRequest`、解析 `{config.*}` 地址、加 Bearer、调 `convertResponse`、`fetchModels` |
 
 宿主模拟器只用于验证插件 hook 的输入输出，不替代真实 New API。合并前建议在真实实例上做一次手工验证。
 

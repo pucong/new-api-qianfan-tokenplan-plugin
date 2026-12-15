@@ -94,6 +94,20 @@ test("serves native Anthropic Messages through the configurable base URL", async
   assert.equal(body.stream_options, undefined);
 });
 
+test("discovers the plan model list through /v1/models", async (t) => {
+  const { upstream, host } = await setup(t);
+  const result = await host.fetchModels();
+  assert.equal(result.ok, true);
+  const list = typeof result.body === "string" ? JSON.parse(result.body) : result.body;
+  assert.equal(list.object, "list");
+  assert.ok(list.data.some((item) => item.id === "glm-5.4"));
+  assert.equal(list.data[0].id, "qianfan-code-latest", "the console alias is kept when the upstream omits it");
+  assert.equal(upstream.requests.length, 1);
+  assert.equal(upstream.requests[0].method, "GET");
+  assert.equal(upstream.requests[0].pathname, "/models");
+  assert.equal(upstream.requests[0].headers.authorization, "Bearer test-key");
+});
+
 test("returns the mapped monthly quota error", async (t) => {
   const { upstream, host } = await setup(t);
   upstream.setError({

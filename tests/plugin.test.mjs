@@ -10,12 +10,18 @@ const plugin = await loadPlugin();
 const meta = plugin.meta;
 const models = [
   "qianfan-code-latest",
-  "ernie-5.5-flash-preview",
-  "ernie-light-dt-1.0",
-  "deepseek-v4.1-flash-1017",
-  "deepseek-v4-pro-0813",
+  "glm-5.4",
   "glm-5.3",
   "glm-5.3-flash",
+  "glm-5.2",
+  "glm-5.1",
+  "deepseek-v4-pro",
+  "deepseek-v4-pro-0813",
+  "deepseek-v4.1-flash",
+  "deepseek-v4.1-flash-1017",
+  "deepseek-v4-flash-0731",
+  "ernie-5.5-flash-preview",
+  "ernie-light-dt-1.0",
   "unlimited-ocr-2",
 ];
 
@@ -44,16 +50,17 @@ test("manifest describes a provider-only type-61 channel plugin", () => {
   }
 });
 
-test("declares the documented Token Plan personal models", () => {
+test("declares the documented and observed Token Plan personal models", () => {
   assert.deepEqual(meta.models, models);
   assert.equal(new Set(meta.models).size, meta.models.length);
 });
 
-test("declares native Chat, Responses and Anthropic routes", () => {
+test("declares native Chat, Responses and Anthropic routes plus model discovery", () => {
   assert.deepEqual(meta.relay, [
     { incoming_path: "/v1/chat/completions", upstream_path: "/chat/completions", converter: "plugin" },
     { incoming_path: "/v1/responses", upstream_path: "/responses", converter: "plugin" },
     { incoming_path: "/v1/messages", upstream_path: "{config.anthropicBaseUrl}/v1/messages", converter: "plugin" },
+    { incoming_path: "/v1/models", upstream_path: "/models", converter: "plugin" },
   ]);
   for (const route of meta.relay) {
     assert.equal(route.default_enabled, undefined);

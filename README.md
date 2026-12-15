@@ -11,7 +11,8 @@
 - **流式用量**：自动为流式 Chat 注入 `stream_options.include_usage`，New API 可按上游 `usage` 计费。
 - **可操作错误**：把 `token_plan_person_api_key_required`、`token_quota_exceeded`、`model_not_supported` 等套餐专属错误码翻译成中文/英文提示，并保留正确的 HTTP 语义。
 - **配置简单**：默认 Base URL、Anthropic 地址、错误提示语言、流式用量开关都在渠道插件设置里。
-- **可验证**：官方 JSON Schema 校验、28 个本地测试、mock 千帆端到端测试。
+- **模型发现**：除默认模型列表外，支持通过 `GET /v1/models` 拉取当前套餐的真实模型列表。
+- **可验证**：官方 JSON Schema 校验、29 个本地测试、mock 千帆端到端测试。
 
 ## 快速开始
 
@@ -19,7 +20,7 @@
 
 1. 在千帆控制台订阅 Token Plan 个人版，到「我的订阅」复制专属 API Key。
 2. 在 New API 插件管理上传 [`plugins/qianfan-tokenplan/1.0.0/plugin.js`](plugins/qianfan-tokenplan/1.0.0/plugin.js)，启用。
-3. 创建类型 61 渠道，选择「千帆 Token Plan 个人版」；API 地址留空或填 `https://qianfan.baidubce.com/v2/tokenplan/personal`，填入专属 Key，勾选模型。
+3. 创建类型 61 渠道，选择「千帆 Token Plan 个人版」；API 地址留空或填 `https://qianfan.baidubce.com/v2/tokenplan/personal`，填入专属 Key，点「获取模型」或勾选模型。
 4. 保存后点渠道「测试」。测试会发真实请求，消耗少量套餐额度。
 5. 用 New API 令牌按 OpenAI / Responses / Anthropic 协议调用；详细客户端配置见[使用说明](docs/usage.md)。
 
@@ -44,7 +45,9 @@ curl http://127.0.0.1:3000/v1/chat/completions \
 
 ## 模型
 
-插件默认声明：`qianfan-code-latest`、`ernie-5.5-flash-preview`、`ernie-light-dt-1.0`、`deepseek-v4.1-flash-1017`、`deepseek-v4-pro-0813`、`glm-5.3`、`glm-5.3-flash`、`unlimited-ocr-2`。
+插件默认声明：`qianfan-code-latest`、`glm-5.4`、`glm-5.3`、`glm-5.3-flash`、`glm-5.2`、`glm-5.1`、`deepseek-v4-pro`、`deepseek-v4-pro-0813`、`deepseek-v4.1-flash`、`deepseek-v4.1-flash-1017`、`deepseek-v4-flash-0731`、`ernie-5.5-flash-preview`、`ernie-light-dt-1.0`、`unlimited-ocr-2`。
+
+这是官方文档与实测 `/models` 的并集，作为渠道默认值；管理员可在渠道里点「获取模型」通过 `/v1/models` 路由拉取当前套餐的真实列表。
 
 「仅积分制」模型在 Token 制套餐中不可用；`qianfan-code-latest` 的实际模型由控制台选择。
 
