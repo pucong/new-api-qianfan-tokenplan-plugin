@@ -302,13 +302,14 @@ A：技术上可以，但很可能违反 Token Plan 个人版「仅限交互式�
 4. 站点按标签读取文件；插件页会显示已发布或拒绝原因、文件和行号。
 5. 以后发新版本：改 `meta.version`，用新版本内容替换 `CHANGELOG.md`，提交后打 `plugin/v<新版本>` 标签；已发布的标签不要移动。
 
-当前本地仓库的 remote 是 Gitee；推 GitHub 前需要新增 remote（示例，仓库名不同请替换）：
+本仓库已配置 `origin`（Gitee）和 `github`（GitHub）；本次 `master` 与 `plugin/v1.0.0` 已推送。后续发版本（示例）：
 
 ```bash
-git remote add github https://github.com/pucong/new-api-qianfan-tokenplan-plugin.git
 git push github master
-git tag plugin/v1.0.0
-git push github plugin/v1.0.0
+git tag plugin/v1.1.0
+git push github plugin/v1.1.0
+git push origin master
+git push origin plugin/v1.1.0
 ```
 
 推送前确认 GitHub 仓库是公开的，且标签打在包含 `plugin/plugin.js`、`plugin/README.md`、`plugin/CHANGELOG.md` 的提交上。

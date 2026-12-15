@@ -94,15 +94,16 @@ new-api-qianfan-tokenplan-plugin/
 | `content_changed` | 移动了已发布标签；改为发新版本 |
 | `fetch_failed` | GitHub 临时错误，站点会重试 |
 
-## 7. 当前仓库的 remote
+## 7. 当前 remote 与后续推送
 
-本仓库当前 remote 是 Gitee。推 GitHub 前需要新增 remote（仓库名不同请替换）：
+本仓库当前同时配置了 `origin`（Gitee）和 `github`（GitHub）；`master` 与 `plugin/v1.0.0` 已推送到两边。如果从其他克隆继续发版本：
 
 ```bash
-git remote add github https://github.com/pucong/new-api-qianfan-tokenplan-plugin.git
 git push github master
-git tag plugin/v1.0.0
-git push github plugin/v1.0.0
+git tag plugin/v1.1.0
+git push github plugin/v1.1.0
+git push origin master
+git push origin plugin/v1.1.0
 ```
 
 推送前确认仓库公开、标签正确，并得到仓库所有者确认。
