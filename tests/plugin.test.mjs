@@ -109,7 +109,7 @@ test("source stays a single synchronous module under the 1 MiB upload limit", as
 });
 
 test("checkKey accepts a plausible dedicated key and rejects paste mistakes", () => {
-  const good = "bce-v3/ALTAK-1234567890abcdef/0123456789abcdef0123456789abcdef";
+  const good = "bce-v3/EXAMPLE-NOT-A-REAL-KEY/0123456789abcdef0123456789abcdef";
   assert.equal(plugin.checkKey({ config: { messageLocale: "zh" } }, good), undefined);
   const bad = [
     "",
