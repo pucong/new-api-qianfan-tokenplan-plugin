@@ -136,3 +136,9 @@ dmypy.json
 
 # Cython debug symbols
 cython_debug/
+
+# Node / test artifacts
+node_modules/
+coverage/
+.ptc-repl-*
+*.log

@@ -1,0 +1,55 @@
+---
+translations:
+  zh-CN: README.zh-CN.md
+---
+# Qianfan Token Plan Personal
+
+Connects a Baidu Qianfan Token Plan Personal subscription to New API as a native provider plugin. Chat Completions, Responses and Anthropic Messages are forwarded to the plan endpoints with the plan dedicated API key.
+
+## Channel setup
+
+Requires New API v1.0.0-rc.50 or later (v1.0.0-rc.52 or later recommended). Install the plugin, then create a channel:
+
+- Channel type: **Plugin** / **Task Plugin (Type 61)**.
+- Plugin: **Qianfan Token Plan Personal**.
+- Base URL: leave empty to use `https://qianfan.baidubce.com/v2/tokenplan/personal`, or fill that address explicitly. Do not append `/v1`, `/chat/completions` or `/responses`.
+- Key: the dedicated API key from Qianfan console > **My subscriptions** (`bce-v3/...`). One key per line; no `Bearer` prefix; do not paste a New API token.
+- Models: select the models your plan supports.
+- Plugin settings: keep the Anthropic base URL `https://qianfan.baidubce.com/anthropic/tokenplan/personal` unless you use a reverse proxy.
+
+The channel test sends a real request and consumes a small amount of plan quota.
+
+## Models and endpoints
+
+| Gateway endpoint | Upstream | Models |
+| --- | --- | --- |
+| `POST /v1/chat/completions` | `/chat/completions` | all declared models |
+| `POST /v1/responses` | `/responses` | all declared models |
+| `POST /v1/messages` | Anthropic `/v1/messages` | all declared models |
+
+Declared model parameters: `qianfan-code-latest`, `ernie-5.5-flash-preview`, `ernie-light-dt-1.0`, `deepseek-v4.1-flash-1017`, `deepseek-v4-pro-0813`, `glm-5.3`, `glm-5.3-flash`, `unlimited-ocr-2`.
+
+`qianfan-code-latest` uses the model selected in the Token Plan console. Models marked points-only by Baidu are unavailable on token-based plans and return `model_not_supported`.
+
+## Billing
+
+The plugin does not set prices. It keeps the upstream usage: non-streaming responses carry `usage`, streaming Chat adds `stream_options.include_usage`, and Responses/Anthropic events carry their own usage. Configure a price for every model you enable in New API.
+
+A Token Plan subscription and New API quota are different meters. Do not treat New API ratios as an exact copy of Qianfan points.
+
+## Example
+
+```bash
+curl http://127.0.0.1:3000/v1/chat/completions \
+  -H "Authorization: Bearer sk-..." \
+  -H "Content-Type: application/json" \
+  -d '{"model":"glm-5.3","messages":[{"role":"user","content":"hello"}]}'
+```
+
+## Limits
+
+- Personal plan only. Enterprise plan endpoints and keys are different.
+- No balance or remaining-quota query: Qianfan has no public API for it; check the console.
+- The model list is static and must be updated with a plugin release when Baidu changes it.
+- The dedicated key only works on Token Plan endpoints.
+- Baidu allows the personal plan only for interactive coding and agent tools. Do not use it for automation, application backends, resale or public sharing; a violation can suspend the subscription or ban the key.

@@ -1,0 +1,54 @@
+---
+locale: zh-CN
+---
+# 千帆 Token Plan 个人版
+
+把百度千帆 Token Plan 个人版接入 New API，作为原生提供商插件使用。Chat Completions、Responses 和 Anthropic Messages 会带着套餐专属 API Key 转发到对应上游。
+
+## 渠道设置
+
+需要 New API v1.0.0-rc.50 及以上，建议 v1.0.0-rc.52 及以上。安装插件后创建渠道：
+
+- 渠道类型：**插件** / **任务插件（类型 61）**。
+- 插件：**千帆 Token Plan 个人版**。
+- API 地址：留空使用 `https://qianfan.baidubce.com/v2/tokenplan/personal`，也可以显式填写。不要追加 `/v1`、`/chat/completions` 或 `/responses`。
+- 密钥：千帆控制台「我的订阅」里的专属 API Key（`bce-v3/...`）。一行一个；不要加 `Bearer`；不要填 New API 令牌。
+- 模型：勾选套餐支持的模型。
+- 插件设置：除非使用反向代理，否则保留 Anthropic 协议地址默认值 `https://qianfan.baidubce.com/anthropic/tokenplan/personal`。
+
+渠道测试会发真实请求，消耗少量套餐额度。
+
+## 模型与接口
+
+| 网关接口 | 上游 | 模型 |
+| --- | --- | --- |
+| `POST /v1/chat/completions` | `/chat/completions` | 所有已声明模型 |
+| `POST /v1/responses` | `/responses` | 所有已声明模型 |
+| `POST /v1/messages` | Anthropic `/v1/messages` | 所有已声明模型 |
+
+声明的模型参数：`qianfan-code-latest`、`ernie-5.5-flash-preview`、`ernie-light-dt-1.0`、`deepseek-v4.1-flash-1017`、`deepseek-v4-pro-0813`、`glm-5.3`、`glm-5.3-flash`、`unlimited-ocr-2`。
+
+`qianfan-code-latest` 使用 Token Plan 控制台里选择的模型。百度标注「仅积分制」的模型在 Token 制套餐中不可用，会返回 `model_not_supported`。
+
+## 计费
+
+插件不设置价格，只保留上游用量：非流式响应带 `usage`，流式 Chat 会自动加 `stream_options.include_usage`，Responses 和 Anthropic 事件自带用量。请在 New API 里为启用的每个模型配置价格。
+
+Token Plan 订阅和 New API 额度是两套计量，不要把 New API 倍率当作千帆积分的精确映射。
+
+## 示例
+
+```bash
+curl http://127.0.0.1:3000/v1/chat/completions \
+  -H "Authorization: Bearer sk-..." \
+  -H "Content-Type: application/json" \
+  -d '{"model":"glm-5.3","messages":[{"role":"user","content":"你好"}]}'
+```
+
+## 限制
+
+- 仅支持个人版。企业版的地址和 Key 不同。
+- 不支持余额/剩余额度查询：千帆没有公开接口，请到控制台查看。
+- 模型列表是静态的，百度调整后需要发布新插件版本。
+- 专属 Key 只能用于 Token Plan 地址。
+- 百度只允许个人版在交互式编程和智能体工具中使用。不要用于自动化、应用后端、转售或公开共享；违规可能导致订阅暂停或 Key 封禁。

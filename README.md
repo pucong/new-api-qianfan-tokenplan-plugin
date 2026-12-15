@@ -1,37 +1,92 @@
 # new-api-qianfan-tokenplan-plugin
 
-#### 介绍
-new-api-qianfan-tokenplan-plugin
+把 **百度千帆 Token Plan 个人版** 接入 [New API](https://github.com/QuantumNous/new-api) 的提供商插件。
 
-#### 软件架构
-软件架构说明
+安装后，在 New API 创建一个「插件」渠道（类型 61），填入 Token Plan 专属 API Key，即可通过 New API 已有的令牌、分组、模型映射、日志和计费能力使用千帆套餐。
 
+## 特性
 
-#### 安装教程
+- **原生三条协议**：`/v1/chat/completions`、`/v1/responses`、`/v1/messages`，分别直连千帆 OpenAI Chat、OpenAI Responses、Anthropic Messages 地址。
+- **单文件插件**：一个 `plugin.js`，无需 fork 或重编译 New API。
+- **流式用量**：自动为流式 Chat 注入 `stream_options.include_usage`，New API 可按上游 `usage` 计费。
+- **可操作错误**：把 `token_plan_person_api_key_required`、`token_quota_exceeded`、`model_not_supported` 等套餐专属错误码翻译成中文/英文提示，并保留正确的 HTTP 语义。
+- **配置简单**：默认 Base URL、Anthropic 地址、错误提示语言、流式用量开关都在渠道插件设置里。
+- **可验证**：官方 JSON Schema 校验、28 个本地测试、mock 千帆端到端测试。
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+## 快速开始
 
-#### 使用说明
+要求 New API **v1.0.0-rc.50** 及以上，建议 **v1.0.0-rc.52** 及以上。
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+1. 在千帆控制台订阅 Token Plan 个人版，到「我的订阅」复制专属 API Key。
+2. 在 New API 插件管理上传 [`plugins/qianfan-tokenplan/1.0.0/plugin.js`](plugins/qianfan-tokenplan/1.0.0/plugin.js)，启用。
+3. 创建类型 61 渠道，选择「千帆 Token Plan 个人版」；API 地址留空或填 `https://qianfan.baidubce.com/v2/tokenplan/personal`，填入专属 Key，勾选模型。
+4. 保存后点渠道「测试」。测试会发真实请求，消耗少量套餐额度。
+5. 用 New API 令牌按 OpenAI / Responses / Anthropic 协议调用；详细客户端配置见[使用说明](docs/usage.md)。
 
-#### 参与贡献
+一行 curl：
 
-1.  Fork 本仓库
-2.  新建 Feat_xxx 分支
-3.  提交代码
-4.  新建 Pull Request
+```bash
+curl http://127.0.0.1:3000/v1/chat/completions \
+  -H "Authorization: Bearer sk-..." \
+  -H "Content-Type: application/json" \
+  -d '{"model":"glm-5.3","messages":[{"role":"user","content":"你好"}]}'
+```
 
+## 文档
 
-#### 特技
+| 文档 | 内容 |
+| --- | --- |
+| [设计文档](docs/design.md) | 背景、架构、路由、hook、错误映射、计费、安全、限制 |
+| [使用说明](docs/usage.md) | 安装、渠道配置、价格、OpenAI/Codex/Claude Code 接入、排障、合规 |
+| [开发与维护](docs/development.md) | 目录、测试、mock 宿主、发布流程 |
+| [上游接口说明](docs/upstream-api.md) | 千帆 Token Plan 地址、模型、错误码、探测记录 |
+| [插件使用说明（中文）](plugins/qianfan-tokenplan/README.zh-CN.md) | 插件安装弹窗里的简版指南 |
 
-1.  使用 Readme\_XXX.md 来支持不同的语言，例如 Readme\_en.md, Readme\_zh.md
-2.  Gitee 官方博客 [blog.gitee.com](https://blog.gitee.com)
-3.  你可以 [https://gitee.com/explore](https://gitee.com/explore) 这个地址来了解 Gitee 上的优秀开源项目
-4.  [GVP](https://gitee.com/gvp) 全称是 Gitee 最有价值开源项目，是综合评定出的优秀开源项目
-5.  Gitee 官方提供的使用手册 [https://gitee.com/help](https://gitee.com/help)
-6.  Gitee 封面人物是一档用来展示 Gitee 会员风采的栏目 [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+## 模型
+
+插件默认声明：`qianfan-code-latest`、`ernie-5.5-flash-preview`、`ernie-light-dt-1.0`、`deepseek-v4.1-flash-1017`、`deepseek-v4-pro-0813`、`glm-5.3`、`glm-5.3-flash`、`unlimited-ocr-2`。
+
+「仅积分制」模型在 Token 制套餐中不可用；`qianfan-code-latest` 的实际模型由控制台选择。
+
+## 目录结构
+
+```text
+plugins/qianfan-tokenplan/1.0.0/plugin.js   # 插件实现
+tests/                                     # schema、hook、mock 端到端测试
+docs/                                      # 设计、使用、开发、上游接口文档
+scripts/                                   # 源码检查、真实冒烟
+```
+
+## 开发与测试
+
+```bash
+npm install
+npm test
+npm run check
+```
+
+测试不需要真实千帆 Key，也不会消耗额度。可选的真实冒烟见[开发说明](docs/development.md#5-真实冒烟可选会消耗额度)。
+
+## 兼容性
+
+| 项 | 版本 |
+| --- | --- |
+| New API | ≥ v1.0.0-rc.50；建议 ≥ v1.0.0-rc.52 |
+| 插件 API | v1（`meta.relay`、`channelConfig`、provider hooks） |
+| Node.js（仅测试） | ≥ 20 |
+
+## 合规提示
+
+千帆 Token Plan 个人版仅限在兼容的 AI 编程和智能体工具中**交互式**使用，官方明确禁止自动化脚本、应用后端、非交互式批量调用。通过 New API 对外提供 API、多人共享或用于后台服务，可能违反上游条款，导致订阅暂停或 API Key 封禁。
+
+本项目不是百度官方项目，不提供、不转售、不共享任何 Key 或订阅；请只在自己拥有订阅的账号上、按上游允许的方式使用。详见[使用说明的合规章节](docs/usage.md#11-合规与免责声明)。
+
+## 许可证
+
+[AGPL-3.0](LICENSE)
+
+## 参考
+
+- [New API](https://github.com/QuantumNous/new-api)
+- [New API 插件 API v1](https://github.com/QuantumNous/new-api/blob/main/pluginkit/v1.md)
+- [千帆 Token Plan 个人版](https://cloud.baidu.com/doc/qianfan/s/Dmrabu8b6)

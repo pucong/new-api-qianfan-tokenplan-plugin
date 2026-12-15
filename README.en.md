@@ -1,36 +1,84 @@
 # new-api-qianfan-tokenplan-plugin
 
-#### Description
-new-api-qianfan-tokenplan-plugin
+A [New API](https://github.com/QuantumNous/new-api) provider plugin for the **Baidu Qianfan Token Plan Personal** subscription.
 
-#### Software Architecture
-Software architecture description
+Install the plugin, create a Plugin channel (type 61), paste the plan dedicated API key, and use the plan through New API tokens, groups, model mapping, logs and billing.
 
-#### Installation
+## Features
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+- **Three native protocols**: `/v1/chat/completions`, `/v1/responses` and `/v1/messages` go directly to the Qianfan OpenAI Chat, OpenAI Responses and Anthropic Messages endpoints.
+- **Single-file plugin**: one `plugin.js`; no New API fork or rebuild.
+- **Stream usage**: adds `stream_options.include_usage` to streaming Chat so New API bills from upstream usage.
+- **Actionable errors**: maps plan-specific codes such as `token_plan_person_api_key_required`, `token_quota_exceeded` and `model_not_supported` to Chinese or English messages while keeping useful HTTP semantics.
+- **Simple settings**: default base URLs, error language and stream usage are channel plugin settings.
+- **Verified**: official JSON Schema validation, 28 local tests and mock end-to-end coverage.
 
-#### Instructions
+## Quick start
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+Requires New API **v1.0.0-rc.50** or later; **v1.0.0-rc.52** or later recommended.
 
-#### Contribution
+1. Subscribe to Token Plan Personal in the Qianfan console and copy the dedicated API key from **My subscriptions**.
+2. Upload [`plugins/qianfan-tokenplan/1.0.0/plugin.js`](plugins/qianfan-tokenplan/1.0.0/plugin.js) in New API plugin management and enable it.
+3. Create a type 61 channel, choose **Qianfan Token Plan Personal**, leave the Base URL empty or use `https://qianfan.baidubce.com/v2/tokenplan/personal`, paste the key and select models.
+4. Save and run the channel test. It sends a real request and consumes a small amount of plan quota.
+5. Call it with a New API token over OpenAI, Responses or Anthropic. See the [usage guide](docs/usage.md).
 
-1.  Fork the repository
-2.  Create Feat_xxx branch
-3.  Commit your code
-4.  Create Pull Request
+```bash
+curl http://127.0.0.1:3000/v1/chat/completions \
+  -H "Authorization: Bearer sk-..." \
+  -H "Content-Type: application/json" \
+  -d '{"model":"glm-5.3","messages":[{"role":"user","content":"hello"}]}'
+```
 
+## Documentation
 
-#### Gitee Feature
+| Document | Content |
+| --- | --- |
+| [Design](docs/design.md) | Background, architecture, routes, hooks, errors, billing, security, limits |
+| [Usage](docs/usage.md) | Install, channel setup, pricing, OpenAI/Codex/Claude Code, troubleshooting, compliance |
+| [Development](docs/development.md) | Layout, tests, mock host, release process |
+| [Upstream API](docs/upstream-api.md) | Qianfan endpoints, models, error codes, probe record |
+| [Plugin README](plugins/qianfan-tokenplan/README.md) | Short guide shown in the install dialog |
 
-1.  You can use Readme\_XXX.md to support different languages, such as Readme\_en.md, Readme\_zh.md
-2.  Gitee blog [blog.gitee.com](https://blog.gitee.com)
-3.  Explore open source project [https://gitee.com/explore](https://gitee.com/explore)
-4.  The most valuable open source project [GVP](https://gitee.com/gvp)
-5.  The manual of Gitee [https://gitee.com/help](https://gitee.com/help)
-6.  The most popular members  [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+## Models
+
+Declared models: `qianfan-code-latest`, `ernie-5.5-flash-preview`, `ernie-light-dt-1.0`, `deepseek-v4.1-flash-1017`, `deepseek-v4-pro-0813`, `glm-5.3`, `glm-5.3-flash`, `unlimited-ocr-2`.
+
+Points-only models are unavailable on token-based plans. `qianfan-code-latest` uses the model selected in the Qianfan console.
+
+## Layout
+
+```text
+plugins/qianfan-tokenplan/1.0.0/plugin.js   # implementation
+tests/                                     # schema, hooks and mock end-to-end tests
+docs/                                      # design, usage, development, upstream API
+scripts/                                   # source check and optional live smoke
+```
+
+## Development and tests
+
+```bash
+npm install
+npm test
+npm run check
+```
+
+Tests do not need a real Qianfan key and consume no quota. The optional live smoke is described in the [development guide](docs/development.md).
+
+## Compatibility
+
+| Item | Version |
+| --- | --- |
+| New API | ≥ v1.0.0-rc.50; ≥ v1.0.0-rc.52 recommended |
+| Plugin API | v1 (`meta.relay`, `channelConfig`, provider hooks) |
+| Node.js (tests only) | ≥ 20 |
+
+## Compliance
+
+Baidu limits the Token Plan Personal subscription to **interactive** use in supported coding and agent tools. Automation, application backends, batch/non-interactive use, resale or public sharing can violate the upstream terms and may suspend the subscription or ban the key.
+
+This project is not affiliated with Baidu and does not provide, resell or share any key or subscription. Use it only on an account you own and within the upstream terms. See the [compliance section](docs/usage.md#11-合规与免责声明).
+
+## License
+
+[AGPL-3.0](LICENSE)

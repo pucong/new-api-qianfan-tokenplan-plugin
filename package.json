@@ -1,0 +1,20 @@
+{
+  "name": "new-api-qianfan-tokenplan-plugin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "New API provider plugin for Baidu Qianfan Token Plan (Personal)",
+  "license": "AGPL-3.0",
+  "scripts": {
+    "test": "node --test tests/plugin.test.mjs tests/hooks.test.mjs tests/e2e.test.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "check": "node scripts/check-source.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
