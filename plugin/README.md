@@ -14,8 +14,10 @@ Requires New API v1.0.0-rc.50 or later (v1.0.0-rc.52 or later recommended). Inst
 - Plugin: **Qianfan Token Plan Personal**.
 - Base URL: leave empty to use `https://qianfan.baidubce.com/v2/tokenplan/personal`, or fill that address explicitly. Do not append `/v1`, `/chat/completions` or `/responses`.
 - Key: the dedicated API key from Qianfan console > **My subscriptions** (`bce-v3/...`). One key per line; no `Bearer` prefix; do not paste a New API token.
-- Models: select the models your plan supports.
-- Plugin settings: keep the Anthropic base URL `https://qianfan.baidubce.com/anthropic/tokenplan/personal` unless you use a reverse proxy.
+- Models: select the models your plan supports, or use **Fetch models** after saving the key.
+- Plugin settings: keep the Anthropic base URL `https://qianfan.baidubce.com/anthropic/tokenplan/personal` unless you use a reverse proxy; choose the error message language; keep **Request token usage in streams** on so New API can read streaming usage.
+
+New API applies channel model mapping before calling the plugin. The plugin leaves the `model` field as sent.
 
 The channel test sends a real request and consumes a small amount of plan quota.
 
@@ -36,9 +38,13 @@ This default list is the union of the official documentation and a live `/models
 
 ## Billing
 
-The plugin does not set prices. It keeps the upstream usage: non-streaming responses carry `usage`, streaming Chat adds `stream_options.include_usage`, and Responses/Anthropic events carry their own usage. Configure a price for every model you enable in New API.
+This provider plugin declares no task usage fields (`usageSchema`). New API charges the model price you configure for each model from the token usage in the upstream reply:
 
-A Token Plan subscription and New API quota are different meters. Do not treat New API ratios as an exact copy of Qianfan points.
+- Non-streaming Chat and Responses carry `usage` in the JSON reply.
+- Streaming Chat adds `stream_options.include_usage`, so the final chunk carries `usage`.
+- Anthropic Messages and Responses streams carry their own usage in the message/response events.
+
+Set a price for every model you enable. A Token Plan subscription and a New API quota are different meters; do not treat New API ratios as an exact copy of Qianfan points.
 
 ## Example
 
@@ -53,6 +59,7 @@ curl http://127.0.0.1:3000/v1/chat/completions \
 
 - Personal plan only. Enterprise plan endpoints and keys are different.
 - No balance or remaining-quota query: Qianfan has no public API for it; check the console.
+- No custom usage fields: the gateway bills the model prices you set from upstream token usage.
 - The default model list is a fallback. Fetch models reads the plan's current list; a changed upstream structure may make that fetch fail until a plugin update.
 - The dedicated key only works on Token Plan endpoints.
 - Baidu allows the personal plan only for interactive coding and agent tools. Do not use it for automation, application backends, resale or public sharing; a violation can suspend the subscription or ban the key.

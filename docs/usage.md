@@ -36,22 +36,16 @@
 
 ### 方式 A：上传本地文件（推荐）
 
-1. 在仓库中取 `plugins/qianfan-tokenplan/1.0.0/plugin.js`。
+1. 在仓库中取 `plugin/plugin.js`。
 2. 在插件管理页选择「上传插件」→「本地文件」或「粘贴源码」。
 3. 检查插件信息：名称「千帆 Token Plan 个人版」，版本 `1.0.0`，类型显示为「插件」。
 4. 保存并启用。
 
-### 方式 B：从 URL 导入
+### 方式 B：从社区插件市场安装
 
-把下面的地址粘贴到「从 URL 导入」：
+插件发布到 <https://www.newapi.ai/zh/community> 后，可以在插件市场按名称安装；也可以从插件页复制安装地址，在插件管理的「从 URL 导入」中使用。市场按版本标签读取 `plugin/plugin.js`，并显示版本和更新记录。
 
-```text
-https://gitee.com/pucong/new-api-qianfan-tokenplan-plugin/raw/master/plugins/qianfan-tokenplan/1.0.0/plugin.js
-```
-
-如果仓库地址或分支不同，替换成实际的 raw 地址。导入后仍需检查源码并启用。
-
-从 URL 导入不会做市场索引那样的哈希校验。建议先在本地下载 `plugin.js`，用 `Get-FileHash plugin.js -Algorithm SHA256`（Linux/macOS 用 `sha256sum plugin.js`）记录摘要，再与仓库提交中的文件比对。不要从不可信镜像导入插件源码。
+从 URL 导入不会做市场索引那样的哈希校验。建议优先上传本地文件，并用 `Get-FileHash plugin.js -Algorithm SHA256`（Linux/macOS 用 `sha256sum plugin.js`）与仓库提交比对。不要从不可信镜像导入插件源码。
 
 ### 安装后的检查
 
@@ -281,7 +275,47 @@ A：技术上可以，但很可能违反 Token Plan 个人版「仅限交互式�
 
 请只在你拥有合法授权的账号和场景中使用。
 
-## 12. 参考
+## 12. 发布到社区插件市场
+
+更完整的仓库、标签和拒绝原因说明见[社区市场发布](marketplace.md)。
+
+前提：
+
+- 使用 GitHub 账号 `@pucong` 登录 <https://www.newapi.ai/zh/community>；账号必须绑定 GitHub，且邮箱已验证（页面显示「无邮箱」时先在账号设置里添加并验证邮箱）。
+- 仓库必须是 `@pucong` 名下的 **公开** GitHub 仓库（组织仓库暂不接受）。
+- 本插件要求 `plugin.js`、`README.md`、`CHANGELOG.md` 位于仓库的 `plugin/` 目录。
+
+发布参数：
+
+| 项 | 值 |
+| --- | --- |
+| `meta.key` | `pucong_qianfan-tokenplan` |
+| `meta.version` | `1.0.0` |
+| 标签 | `plugin/v1.0.0` |
+| 提交路径 | `pucong/new-api-qianfan-tokenplan-plugin/plugin` |
+
+步骤：
+
+1. 用最新版 New API 本地校验：`new-api plugin lint plugin/plugin.js`、`new-api plugin test plugin/plugin.js --fixture tests/fixture.json`、`npm test`。
+2. 在 GitHub 创建公开仓库，提交代码，打标签 `plugin/v1.0.0`，推送分支和标签。标签版本必须等于 `meta.version`。
+3. 打开社区账号页的「提交插件」，填写 `pucong/new-api-qianfan-tokenplan-plugin/plugin` 并提交。
+4. 站点按标签读取文件；插件页会显示已发布或拒绝原因、文件和行号。
+5. 以后发新版本：改 `meta.version`，用新版本内容替换 `CHANGELOG.md`，提交后打 `plugin/v<新版本>` 标签；已发布的标签不要移动。
+
+当前本地仓库的 remote 是 Gitee；推 GitHub 前需要新增 remote（示例，仓库名不同请替换）：
+
+```bash
+git remote add github https://github.com/pucong/new-api-qianfan-tokenplan-plugin.git
+git push github master
+git tag plugin/v1.0.0
+git push github plugin/v1.0.0
+```
+
+推送前确认 GitHub 仓库是公开的，且标签打在包含 `plugin/plugin.js`、`plugin/README.md`、`plugin/CHANGELOG.md` 的提交上。
+
+如果仓库名或目录不同，同步修改 `meta.author.url`、`meta.website` 和提交路径。
+
+## 13. 参考
 
 - Token Plan 个人版：<https://cloud.baidu.com/doc/qianfan/s/Dmrabu8b6>
 - 快速开始：<https://cloud.baidu.com/doc/qianfan/s/kmracfgi2>

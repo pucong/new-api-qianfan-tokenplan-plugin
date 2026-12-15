@@ -12,14 +12,14 @@
 - **可操作错误**：把 `token_plan_person_api_key_required`、`token_quota_exceeded`、`model_not_supported` 等套餐专属错误码翻译成中文/英文提示，并保留正确的 HTTP 语义。
 - **配置简单**：默认 Base URL、Anthropic 地址、错误提示语言、流式用量开关都在渠道插件设置里。
 - **模型发现**：除默认模型列表外，支持通过 `GET /v1/models` 拉取当前套餐的真实模型列表。
-- **可验证**：官方 JSON Schema 校验、29 个本地测试、mock 千帆端到端测试。
+- **可验证**：官方 JSON Schema 校验、29 个本地测试、mock 千帆端到端测试；官方 `new-api` CLI 的 lint 通过，fixture 11/11 通过。
 
 ## 快速开始
 
 要求 New API **v1.0.0-rc.50** 及以上，建议 **v1.0.0-rc.52** 及以上。
 
 1. 在千帆控制台订阅 Token Plan 个人版，到「我的订阅」复制专属 API Key。
-2. 在 New API 插件管理上传 [`plugins/qianfan-tokenplan/1.0.0/plugin.js`](plugins/qianfan-tokenplan/1.0.0/plugin.js)，启用。
+2. 在 New API 插件管理上传 [`plugin/plugin.js`](plugin/plugin.js)，启用。
 3. 创建类型 61 渠道，选择「千帆 Token Plan 个人版」；API 地址留空或填 `https://qianfan.baidubce.com/v2/tokenplan/personal`，填入专属 Key，点「获取模型」或勾选模型。
 4. 保存后点渠道「测试」。测试会发真实请求，消耗少量套餐额度。
 5. 用 New API 令牌按 OpenAI / Responses / Anthropic 协议调用；详细客户端配置见[使用说明](docs/usage.md)。
@@ -33,6 +33,32 @@ curl http://127.0.0.1:3000/v1/chat/completions \
   -d '{"model":"glm-5.3","messages":[{"role":"user","content":"你好"}]}'
 ```
 
+## 发布到 New API 社区插件市场
+
+| 项 | 值 |
+| --- | --- |
+| `meta.key` | `pucong_qianfan-tokenplan` |
+| `meta.version` | `1.0.0` |
+| 版本标签 | `plugin/v1.0.0` |
+| 提交路径 | `pucong/new-api-qianfan-tokenplan-plugin/plugin` |
+
+发布步骤：
+
+1. 在 GitHub 的 `@pucong` 名下创建公开仓库 `new-api-qianfan-tokenplan-plugin`，推送本仓库代码和标签 `plugin/v1.0.0`。
+2. 用 GitHub 登录 <https://www.newapi.ai/zh/community>，确认账号已绑定 GitHub 且邮箱已验证。
+3. 在「提交插件」填写 `pucong/new-api-qianfan-tokenplan-plugin/plugin`，提交。
+4. 市场按标签读取 `plugin/plugin.js`、`plugin/README.md`、`plugin/CHANGELOG.md`；检查结果会显示在插件页。
+
+发布前本地校验：
+
+```bash
+new-api plugin lint plugin/plugin.js
+new-api plugin test plugin/plugin.js --fixture tests/fixture.json
+npm test
+```
+
+市场要求 `plugin.js`、`README.md` 和 `CHANGELOG.md` 位于同一目录（这里是 `plugin/`），版本标签的版本号与 `meta.version` 一致。仓库、标签和拒绝原因的详细说明见[社区市场发布](docs/marketplace.md)。
+
 ## 文档
 
 | 文档 | 内容 |
@@ -40,8 +66,9 @@ curl http://127.0.0.1:3000/v1/chat/completions \
 | [设计文档](docs/design.md) | 背景、架构、路由、hook、错误映射、计费、安全、限制 |
 | [使用说明](docs/usage.md) | 安装、渠道配置、价格、OpenAI/Codex/Claude Code 接入、排障、合规 |
 | [开发与维护](docs/development.md) | 目录、测试、mock 宿主、发布流程 |
+| [社区市场发布](docs/marketplace.md) | 仓库、标签、提交路径、拒绝原因 |
 | [上游接口说明](docs/upstream-api.md) | 千帆 Token Plan 地址、模型、错误码、探测记录 |
-| [插件使用说明（中文）](plugins/qianfan-tokenplan/README.zh-CN.md) | 插件安装弹窗里的简版指南 |
+| [插件使用说明（中文）](plugin/README.zh-CN.md) | 插件安装弹窗里的简版指南 |
 
 ## 模型
 
@@ -54,10 +81,15 @@ curl http://127.0.0.1:3000/v1/chat/completions \
 ## 目录结构
 
 ```text
-plugins/qianfan-tokenplan/1.0.0/plugin.js   # 插件实现
-tests/                                     # schema、hook、mock 端到端测试
-docs/                                      # 设计、使用、开发、上游接口文档
-scripts/                                   # 源码检查、真实冒烟
+plugin/
+  plugin.js            # 插件实现
+  README.md            # 市场用英文说明
+  README.zh-CN.md      # 市场用中文说明
+  CHANGELOG.md         # 当前版本变更（英文）
+  CHANGELOG.zh-CN.md   # 当前版本变更（中文）
+tests/                 # schema、hook、mock 端到端测试、fixture
+docs/                  # 设计、使用、开发、上游接口文档
+scripts/               # 源码/发布文件检查、真实冒烟
 ```
 
 ## 开发与测试

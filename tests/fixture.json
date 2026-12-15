@@ -1,0 +1,360 @@
+{
+  "cases": [
+    {
+      "name": "chat stream adds stream usage and keeps the model",
+      "hook": "convertRequest",
+      "args": [
+        {
+          "baseUrl": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+          "path": "/v1/chat/completions",
+          "config": {
+            "anthropicBaseUrl": "https://qianfan.baidubce.com/anthropic/tokenplan/personal",
+            "messageLocale": "zh",
+            "injectStreamUsage": true
+          },
+          "token": null
+        },
+        {
+          "body": {
+            "model": "glm-5.3",
+            "messages": [
+              {
+                "role": "user",
+                "content": "hi"
+              }
+            ],
+            "stream": true
+          },
+          "model": "glm-5.3",
+          "stream": true
+        }
+      ],
+      "expected": {
+        "body": {
+          "model": "glm-5.3",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hi"
+            }
+          ],
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          }
+        },
+        "nativeResponse": true,
+        "stream": true
+      }
+    },
+    {
+      "name": "responses body is untouched",
+      "hook": "convertRequest",
+      "args": [
+        {
+          "baseUrl": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+          "path": "/v1/responses",
+          "config": {
+            "anthropicBaseUrl": "https://qianfan.baidubce.com/anthropic/tokenplan/personal",
+            "messageLocale": "zh",
+            "injectStreamUsage": true
+          },
+          "token": null
+        },
+        {
+          "body": {
+            "model": "glm-5.3",
+            "input": "hi",
+            "stream": true
+          },
+          "model": "glm-5.3",
+          "stream": true
+        }
+      ],
+      "expected": {
+        "body": {
+          "model": "glm-5.3",
+          "input": "hi",
+          "stream": true
+        },
+        "nativeResponse": true,
+        "stream": true
+      }
+    },
+    {
+      "name": "reject a Bearer prefix in the channel key",
+      "hook": "checkKey",
+      "args": [
+        {
+          "baseUrl": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+          "path": "/v1/chat/completions",
+          "config": {
+            "anthropicBaseUrl": "https://qianfan.baidubce.com/anthropic/tokenplan/personal",
+            "messageLocale": "zh",
+            "injectStreamUsage": true
+          },
+          "token": null
+        },
+        "Bearer bce-v3/example"
+      ],
+      "expected": {
+        "error": {
+          "zh": "不要包含 “Bearer ” 前缀，只粘贴 API Key 本身。",
+          "en": "Do not include the “Bearer ” prefix; paste the API key itself."
+        }
+      }
+    },
+    {
+      "name": "Anthropic requests get a default version header",
+      "hook": "prepareRequest",
+      "args": [
+        {
+          "baseUrl": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+          "path": "/v1/messages",
+          "config": {
+            "anthropicBaseUrl": "https://qianfan.baidubce.com/anthropic/tokenplan/personal",
+            "messageLocale": "zh",
+            "injectStreamUsage": true
+          },
+          "token": null
+        },
+        {
+          "path": "/v1/messages",
+          "upstreamPath": "/v1/messages",
+          "model": "glm-5.3",
+          "stream": false,
+          "headers": {}
+        }
+      ],
+      "expected": {
+        "effects": [
+          {
+            "type": "header.patch",
+            "set": {
+              "anthropic-version": "2023-06-01"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "invalid dedicated key maps to 401",
+      "hook": "convertResponse",
+      "args": [
+        {
+          "baseUrl": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+          "path": "/v1/chat/completions",
+          "config": {
+            "anthropicBaseUrl": "https://qianfan.baidubce.com/anthropic/tokenplan/personal",
+            "messageLocale": "zh",
+            "injectStreamUsage": true
+          },
+          "token": null
+        },
+        {
+          "status": 401,
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"error\":{\"code\":\"invalid_iam_token\",\"message\":\"invalid_iam_token\",\"type\":\"invalid_request_error\"}}"
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 401,
+          "type": "authentication_error",
+          "code": "invalid_iam_token",
+          "message": "Token Plan 个人版 API Key 无效或已失效。请在千帆控制台「我的订阅」重新复制专属 API Key。"
+        }
+      }
+    },
+    {
+      "name": "model not supported maps to 400",
+      "hook": "convertResponse",
+      "args": [
+        {
+          "baseUrl": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+          "path": "/v1/chat/completions",
+          "config": {
+            "anthropicBaseUrl": "https://qianfan.baidubce.com/anthropic/tokenplan/personal",
+            "messageLocale": "zh",
+            "injectStreamUsage": true
+          },
+          "token": null
+        },
+        {
+          "status": 403,
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"error\":{\"code\":\"model_not_supported\",\"message\":\"not supported\",\"type\":\"access_denied\"}}"
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 400,
+          "type": "invalid_request_error",
+          "code": "model_not_supported",
+          "message": "当前模型不受 Token Plan 个人版支持。请切换到套餐支持的模型；仅积分制模型在 Token 制套餐中不可用。"
+        }
+      }
+    },
+    {
+      "name": "monthly quota maps to 429 insufficient_quota",
+      "hook": "convertResponse",
+      "args": [
+        {
+          "baseUrl": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+          "path": "/v1/chat/completions",
+          "config": {
+            "anthropicBaseUrl": "https://qianfan.baidubce.com/anthropic/tokenplan/personal",
+            "messageLocale": "zh",
+            "injectStreamUsage": true
+          },
+          "token": null
+        },
+        {
+          "status": 429,
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"error\":{\"code\":\"token_quota_exceeded\",\"message\":\"quota\",\"type\":\"quota_exceeded\"}}"
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 429,
+          "type": "insufficient_quota",
+          "code": "token_quota_exceeded",
+          "message": "Token Plan 个人版本月额度已用尽。请等待下个计费周期恢复，或在控制台升级套餐。"
+        }
+      }
+    },
+    {
+      "name": "unknown upstream status is preserved",
+      "hook": "convertResponse",
+      "args": [
+        {
+          "baseUrl": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+          "path": "/v1/chat/completions",
+          "config": {
+            "anthropicBaseUrl": "https://qianfan.baidubce.com/anthropic/tokenplan/personal",
+            "messageLocale": "zh",
+            "injectStreamUsage": true
+          },
+          "token": null
+        },
+        {
+          "status": 418,
+          "headers": {
+            "content-type": "text/plain"
+          },
+          "body": "teapot"
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 418,
+          "type": "invalid_request_error",
+          "code": "error",
+          "message": "千帆拒绝了该请求：teapot"
+        }
+      }
+    },
+    {
+      "name": "successful usage body passes through",
+      "hook": "convertResponse",
+      "args": [
+        {
+          "baseUrl": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+          "path": "/v1/chat/completions",
+          "config": {
+            "anthropicBaseUrl": "https://qianfan.baidubce.com/anthropic/tokenplan/personal",
+            "messageLocale": "zh",
+            "injectStreamUsage": true
+          },
+          "token": null
+        },
+        {
+          "status": 200,
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"id\":\"chatcmpl\",\"object\":\"chat.completion\",\"usage\":{\"total_tokens\":1}}"
+        }
+      ],
+      "expected": {
+        "body": "{\"id\":\"chatcmpl\",\"object\":\"chat.completion\",\"usage\":{\"total_tokens\":1}}",
+        "contentType": "application/json"
+      }
+    },
+    {
+      "name": "model discovery keeps the console alias",
+      "hook": "convertResponse",
+      "args": [
+        {
+          "baseUrl": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+          "path": "/v1/models",
+          "config": {
+            "anthropicBaseUrl": "https://qianfan.baidubce.com/anthropic/tokenplan/personal",
+            "messageLocale": "zh",
+            "injectStreamUsage": true
+          },
+          "token": null
+        },
+        {
+          "status": 200,
+          "headers": {
+            "content-type": "application/json"
+          },
+          "body": "{\"object\":\"list\",\"data\":[{\"id\":\"glm-5.4\",\"object\":\"model\"}]}"
+        }
+      ],
+      "expected": {
+        "body": {
+          "object": "list",
+          "data": [
+            {
+              "id": "qianfan-code-latest",
+              "object": "model",
+              "owned_by": "qianfan"
+            },
+            {
+              "id": "glm-5.4",
+              "object": "model"
+            }
+          ]
+        },
+        "contentType": "application/json"
+      }
+    },
+    {
+      "name": "stream events pass through",
+      "hook": "convertStreamEvent",
+      "args": [
+        {
+          "baseUrl": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+          "path": "/v1/chat/completions",
+          "config": {
+            "anthropicBaseUrl": "https://qianfan.baidubce.com/anthropic/tokenplan/personal",
+            "messageLocale": "zh",
+            "injectStreamUsage": true
+          },
+          "token": null
+        },
+        {
+          "event": "message_delta",
+          "data": "{\"x\":1}"
+        }
+      ],
+      "expected": {
+        "events": [
+          {
+            "event": "message_delta",
+            "data": "{\"x\":1}"
+          }
+        ]
+      }
+    }
+  ]
+}

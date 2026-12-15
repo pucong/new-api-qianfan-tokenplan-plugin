@@ -12,14 +12,14 @@ Install the plugin, create a Plugin channel (type 61), paste the plan dedicated 
 - **Actionable errors**: maps plan-specific codes such as `token_plan_person_api_key_required`, `token_quota_exceeded` and `model_not_supported` to Chinese or English messages while keeping useful HTTP semantics.
 - **Simple settings**: default base URLs, error language and stream usage are channel plugin settings.
 - **Model discovery**: besides the default list, `GET /v1/models` fetches the plan's current models.
-- **Verified**: official JSON Schema validation, 29 local tests and mock end-to-end coverage.
+- **Verified**: official JSON Schema validation, 29 local tests and mock end-to-end coverage; official `new-api` CLI lint passes and its fixture passes 11/11.
 
 ## Quick start
 
 Requires New API **v1.0.0-rc.50** or later; **v1.0.0-rc.52** or later recommended.
 
 1. Subscribe to Token Plan Personal in the Qianfan console and copy the dedicated API key from **My subscriptions**.
-2. Upload [`plugins/qianfan-tokenplan/1.0.0/plugin.js`](plugins/qianfan-tokenplan/1.0.0/plugin.js) in New API plugin management and enable it.
+2. Upload [`plugin/plugin.js`](plugin/plugin.js) in New API plugin management and enable it.
 3. Create a type 61 channel, choose **Qianfan Token Plan Personal**, leave the Base URL empty or use `https://qianfan.baidubce.com/v2/tokenplan/personal`, paste the key, then use **Fetch models** or select models.
 4. Save and run the channel test. It sends a real request and consumes a small amount of plan quota.
 5. Call it with a New API token over OpenAI, Responses or Anthropic. See the [usage guide](docs/usage.md).
@@ -31,6 +31,30 @@ curl http://127.0.0.1:3000/v1/chat/completions \
   -d '{"model":"glm-5.3","messages":[{"role":"user","content":"hello"}]}'
 ```
 
+## Publish to the New API community marketplace
+
+| Item | Value |
+| --- | --- |
+| `meta.key` | `pucong_qianfan-tokenplan` |
+| `meta.version` | `1.0.0` |
+| Version tag | `plugin/v1.0.0` |
+| Repository path | `pucong/new-api-qianfan-tokenplan-plugin/plugin` |
+
+Steps:
+
+1. Create the public GitHub repository `new-api-qianfan-tokenplan-plugin` under `@pucong` and push this repository with the tag `plugin/v1.0.0`.
+2. Sign in to <https://www.newapi.ai/en/community> with GitHub; confirm the account is linked and the email is verified.
+3. In **Submit plugin**, enter `pucong/new-api-qianfan-tokenplan-plugin/plugin` and submit.
+4. The marketplace reads `plugin/plugin.js`, `plugin/README.md` and `plugin/CHANGELOG.md` at the tag and reports checks on the plugin page. See [Marketplace publishing](docs/marketplace.md) for the repository, tag and rejection rules.
+
+Local checks before tagging:
+
+```bash
+new-api plugin lint plugin/plugin.js
+new-api plugin test plugin/plugin.js --fixture tests/fixture.json
+npm test
+```
+
 ## Documentation
 
 | Document | Content |
@@ -38,8 +62,9 @@ curl http://127.0.0.1:3000/v1/chat/completions \
 | [Design](docs/design.md) | Background, architecture, routes, hooks, errors, billing, security, limits |
 | [Usage](docs/usage.md) | Install, channel setup, pricing, OpenAI/Codex/Claude Code, troubleshooting, compliance |
 | [Development](docs/development.md) | Layout, tests, mock host, release process |
+| [Marketplace publishing](docs/marketplace.md) | Repository, tag, submission path and rejection reasons |
 | [Upstream API](docs/upstream-api.md) | Qianfan endpoints, models, error codes, probe record |
-| [Plugin README](plugins/qianfan-tokenplan/README.md) | Short guide shown in the install dialog |
+| [Plugin README](plugin/README.md) | Short guide shown in the install dialog |
 
 ## Models
 
@@ -52,10 +77,15 @@ Points-only models are unavailable on token-based plans. `qianfan-code-latest` u
 ## Layout
 
 ```text
-plugins/qianfan-tokenplan/1.0.0/plugin.js   # implementation
-tests/                                     # schema, hooks and mock end-to-end tests
-docs/                                      # design, usage, development, upstream API
-scripts/                                   # source check and optional live smoke
+plugin/
+  plugin.js            # implementation
+  README.md            # marketplace usage guide
+  README.zh-CN.md      # Chinese usage guide
+  CHANGELOG.md         # release notes for this version
+  CHANGELOG.zh-CN.md   # Chinese release notes
+tests/                 # schema, hooks, mock end-to-end tests, fixture
+docs/                  # design, usage, development, upstream API
+scripts/               # source/release-file checks and optional live smoke
 ```
 
 ## Development and tests

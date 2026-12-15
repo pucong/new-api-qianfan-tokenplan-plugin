@@ -4,8 +4,8 @@ import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const repoRoot = path.resolve(here, "../..");
-export const pluginDir = path.join(repoRoot, "plugins/qianfan-tokenplan");
-export const pluginPath = path.join(pluginDir, "1.0.0/plugin.js");
+export const pluginDir = path.join(repoRoot, "plugin");
+export const pluginPath = path.join(pluginDir, "plugin.js");
 export const schemaPath = path.join(repoRoot, "tests/contract/v1.schema.json");
 
 export async function loadPlugin(options = {}) {

@@ -13,8 +13,10 @@ locale: zh-CN
 - 插件：**千帆 Token Plan 个人版**。
 - API 地址：留空使用 `https://qianfan.baidubce.com/v2/tokenplan/personal`，也可以显式填写。不要追加 `/v1`、`/chat/completions` 或 `/responses`。
 - 密钥：千帆控制台「我的订阅」里的专属 API Key（`bce-v3/...`）。一行一个；不要加 `Bearer`；不要填 New API 令牌。
-- 模型：勾选套餐支持的模型。
-- 插件设置：除非使用反向代理，否则保留 Anthropic 协议地址默认值 `https://qianfan.baidubce.com/anthropic/tokenplan/personal`。
+- 模型：勾选套餐支持的模型，或填好 Key 后点「获取模型」。
+- 插件设置：除非使用反向代理，否则保留 Anthropic 协议地址默认值 `https://qianfan.baidubce.com/anthropic/tokenplan/personal`；选择错误提示语言；保持「流式请求返回用量」开启，便于 New API 读取流式用量。
+
+New API 会在调用插件前完成渠道模型映射，插件不修改 `model` 字段。
 
 渠道测试会发真实请求，消耗少量套餐额度。
 
@@ -35,9 +37,13 @@ locale: zh-CN
 
 ## 计费
 
-插件不设置价格，只保留上游用量：非流式响应带 `usage`，流式 Chat 会自动加 `stream_options.include_usage`，Responses 和 Anthropic 事件自带用量。请在 New API 里为启用的每个模型配置价格。
+这是提供商插件，不声明任务用量字段（`usageSchema`）。New API 按你为每个模型配置的价格和上游返回的 token 用量扣费：
 
-Token Plan 订阅和 New API 额度是两套计量，不要把 New API 倍率当作千帆积分的精确映射。
+- 非流式 Chat 和 Responses 在 JSON 响应里带 `usage`。
+- 流式 Chat 自动加 `stream_options.include_usage`，最后一个 chunk 带 `usage`。
+- Anthropic Messages 和 Responses 流在消息/响应事件里自带用量。
+
+请为启用的每个模型设置价格。Token Plan 订阅和 New API 额度是两套计量，不要把 New API 倍率当作千帆积分的精确映射。
 
 ## 示例
 
@@ -52,6 +58,7 @@ curl http://127.0.0.1:3000/v1/chat/completions \
 
 - 仅支持个人版。企业版的地址和 Key 不同。
 - 不支持余额/剩余额度查询：千帆没有公开接口，请到控制台查看。
+- 不声明自定义用量字段：网关按你设置的模型价格和上游 token 用量计费。
 - 默认模型列表只是兜底；「获取模型」会读取套餐当前列表。上游结构变化时抓取可能失败，需要插件更新。
 - 专属 Key 只能用于 Token Plan 地址。
 - 百度只允许个人版在交互式编程和智能体工具中使用。不要用于自动化、应用后端、转售或公开共享；违规可能导致订阅暂停或 Key 封禁。

@@ -36,7 +36,7 @@ test("manifest matches the official New API plugin v1 JSON schema", async () => 
 
 test("manifest describes a provider-only type-61 channel plugin", () => {
   assert.equal(meta.apiVersion, 1);
-  assert.equal(meta.key, "qianfan-tokenplan");
+  assert.equal(meta.key, "pucong_qianfan-tokenplan");
   assert.ok(meta.key.length <= 30);
   assert.match(meta.version, /^\d+\.\d+\.\d+$/);
   assert.equal(meta.name.en, "Qianfan Token Plan Personal");
@@ -91,7 +91,7 @@ test("channel config exposes only documented defaults", () => {
 
 test("source stays a single synchronous module under the 1 MiB upload limit", async () => {
   const source = await readPluginSource();
-  const info = await stat(new URL("../plugins/qianfan-tokenplan/1.0.0/plugin.js", import.meta.url));
+  const info = await stat(new URL("../plugin/plugin.js", import.meta.url));
   assert.ok(info.size < 1024 * 1024, "size " + info.size);
   assert.doesNotMatch(source, /^\s*import\s/m, "plugins are single files");
   assert.doesNotMatch(source, /\brequire\s*\(/);

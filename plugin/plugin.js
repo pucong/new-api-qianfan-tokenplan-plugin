@@ -16,7 +16,7 @@
 
 export const meta = {
   apiVersion: 1,
-  key: "qianfan-tokenplan",
+  key: "pucong_qianfan-tokenplan",
   name: {
     en: "Qianfan Token Plan Personal",
     zh: "千帆 Token Plan 个人版",
@@ -25,9 +25,9 @@ export const meta = {
   version: "1.0.0",
   author: {
     name: "pucong",
-    url: "https://gitee.com/pucong/new-api-qianfan-tokenplan-plugin",
+    url: "https://github.com/pucong/new-api-qianfan-tokenplan-plugin",
   },
-  website: "https://gitee.com/pucong/new-api-qianfan-tokenplan-plugin",
+  website: "https://github.com/pucong/new-api-qianfan-tokenplan-plugin",
   description: {
     en: "Connect Baidu Qianfan Token Plan (Personal) to New API: native OpenAI Chat, Responses and Anthropic Messages, with actionable errors.",
     zh: "把百度千帆 Token Plan 个人版专属 API Key 接入 New API：原生支持 OpenAI Chat、Responses 与 Anthropic Messages，并给出可操作的错误提示。",
@@ -459,11 +459,11 @@ export function checkKey(ctx, key) {
   if (!value || !value.trim()) {
     return { error: { zh: MESSAGES.zh.keyEmpty, en: MESSAGES.en.keyEmpty } };
   }
-  if (/^\s|\s$/.test(value) || /\s/.test(value)) {
-    return { error: { zh: MESSAGES.zh.keySpace, en: MESSAGES.en.keySpace } };
-  }
   if (/^bearer\b/i.test(value)) {
     return { error: { zh: MESSAGES.zh.keyBearer, en: MESSAGES.en.keyBearer } };
+  }
+  if (/^\s|\s$/.test(value) || /\s/.test(value)) {
+    return { error: { zh: MESSAGES.zh.keySpace, en: MESSAGES.en.keySpace } };
   }
   if (/^sk-/i.test(value)) {
     return { error: { zh: MESSAGES.zh.keyNewApi, en: MESSAGES.en.keyNewApi } };

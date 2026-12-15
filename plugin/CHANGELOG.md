@@ -1,6 +1,6 @@
 ---
 changelogVersion: 1
-plugin: "qianfan-tokenplan"
+plugin: "pucong_qianfan-tokenplan"
 version: "1.0.0"
 locale: "en"
 translations:

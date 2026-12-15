@@ -3,7 +3,7 @@
 | 项 | 内容 |
 | --- | --- |
 | 项目 | `new-api-qianfan-tokenplan-plugin` |
-| 插件 key | `qianfan-tokenplan` |
+| 插件 key | `pucong_qianfan-tokenplan` |
 | 插件版本 | 1.0.0 |
 | 文档版本 | 1.0 |
 | 更新日期 | 2026-12-15 |
@@ -77,7 +77,7 @@ New API 从 v1.0.0-rc.50 起提供「提供商插件」（provider plugin）：�
 ```mermaid
 flowchart LR
   A[客户端<br/>OpenAI SDK / Codex / Claude Code] --> B[New API<br/>令牌鉴权、选渠道、计费、日志]
-  B --> C[插件渠道 qianfan-tokenplan<br/>类型 61 + meta.relay]
+  B --> C[插件渠道 pucong_qianfan-tokenplan<br/>类型 61 + meta.relay]
   C -->|POST /chat/completions| D[千帆 Token Plan 个人版<br/>OpenAI Chat]
   C -->|POST /responses| E[千帆 Token Plan 个人版<br/>OpenAI Responses]
   C -->|POST /v1/messages| F[千帆 Token Plan 个人版<br/>Anthropic Messages]
@@ -277,14 +277,15 @@ New API 负责对最终用户扣费，千帆负责对套餐额度扣减，两者
 - `tests/plugin.test.mjs`：官方 JSON Schema 校验、清单字段、模型列表、源码单文件/无 I/O 约束、`checkKey`。
 - `tests/hooks.test.mjs`：`convertRequest`、`prepareRequest`、错误映射、`convertResponse`、`convertStreamEvent`。
 - `tests/e2e.test.mjs`：本地 mock 千帆上游，验证 Chat、流式 Chat、Responses、Anthropic、模型发现、错误路径和配置开关。
+- `tests/fixture.json`：供官方 `new-api plugin test` 重放 provider hooks。
 
-当前共有 29 个本地测试，全部通过。
+当前共有 29 个本地测试，全部通过。官方 New API v1.0.0-rc.52 CLI 验证：`plugin lint` 输出 `plugin pucong_qianfan-tokenplan@1.0.0 is valid`，`plugin test` 的 11 个 fixture 用例全部通过。
 
 真实上游验证（2026-12-15）：用真实 Token Plan 个人版订阅 Key 直接调用 Chat（流式/非流式）、Responses、Anthropic Messages 和 `/models`，均返回 200；流式 Chat 在注入 `stream_options.include_usage` 后返回带 `usage` 的最后一个 chunk；Anthropic 流式事件带 `usage`；上游 `/models` 返回 13 个模型，插件的 `/v1/models` 渠道视图补充 `qianfan-code-latest` 后为 14 个；`qianfan-code-latest` 解析为 `deepseek-v4-pro`。验证用的 Key 未写入仓库或日志。
 
 手工验证（宿主内）：
 
-1. 在 New API 插件管理上传 `plugin.js`，确认显示「已注册」。
+1. 在 New API 插件管理上传 `plugin/plugin.js`，确认显示「已注册」。
 2. 创建类型 61 渠道，选择本插件，填入真实专属 Key，勾选模型。
 3. 点击渠道测试；测试会真实消耗少量套餐额度。
 4. 分别用 OpenAI SDK、Codex/Responses、Claude Code 各发一条小请求。
@@ -292,7 +293,7 @@ New API 负责对最终用户扣费，千帆负责对套餐额度扣减，两者
 
 可选真实冒烟：设置环境变量 `QIANFAN_TOKENPLAN_KEY` 后运行 `npm run smoke`。该脚本会向真实千帆发一条极短请求，会产生少量套餐消耗。
 
-本开发环境没有运行中的 New API 实例和 Go 工具链，因此没有在宿主内执行插件编译与渠道测试；插件清单已通过官方 JSON Schema 校验，协议与 hook 已用真实上游验证。正式部署前请按上面的手工验证清单在目标实例上跑一遍。
+本开发环境没有运行中的 New API 实例，因此没有在宿主内创建渠道并跑端到端；已用官方 New API v1.0.0-rc.52 CLI 完成插件编译/lint/fixture，协议与 hook 也用真实上游验证过。正式部署前请按上面的手工验证清单在目标实例上跑一遍。
 
 ## 15. 已知限制与后续
 
@@ -308,9 +309,10 @@ New API 负责对最终用户扣费，千帆负责对套餐额度扣减，两者
 ## 16. 版本与发布
 
 - 插件遵循语义化版本；当前 `1.0.0`。
-- 每次发布新增 `plugins/qianfan-tokenplan/<version>/plugin.js`，不修改已发布版本。
-- 同步更新 `CHANGELOG.md`、`README.md`、`README.zh-CN.md`。
-- 发布前运行 `npm test`，并用官方 JSON Schema 校验。
+- 社区市场读取 `plugin/` 目录：`plugin.js`、`README.md`、`README.zh-CN.md`、`CHANGELOG.md`、`CHANGELOG.zh-CN.md`。
+- 版本标签为 `plugin/v<version>`；当前标签 `plugin/v1.0.0`。提交路径为 `pucong/new-api-qianfan-tokenplan-plugin/plugin`。
+- 发布前运行 `npm test`、`new-api plugin lint plugin/plugin.js` 和 `new-api plugin test plugin/plugin.js --fixture tests/fixture.json`，并用官方 JSON Schema 校验。
+- 已发布的 `key + version` 不可修改；修复要发新版本并打新标签。详细提交步骤见[社区市场发布](marketplace.md)。
 - 插件源码超过 1 MiB 时 New API 会拒绝上传；本插件不到 20 KiB。
 
 ## 17. 参考资料

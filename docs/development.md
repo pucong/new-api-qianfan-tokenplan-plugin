@@ -4,27 +4,29 @@
 
 ```text
 new-api-qianfan-tokenplan-plugin/
-├── plugins/qianfan-tokenplan/
-│   ├── 1.0.0/
-│   │   ├── plugin.js            # 插件实现，单文件 ESM
-│   │   ├── CHANGELOG.md         # 版本变更说明（英文）
-│   │   └── CHANGELOG.zh-CN.md   # 版本变更说明（中文）
+├── plugin/                      # 市场发布目录（plugin.js + README + CHANGELOG）
+│   ├── plugin.js                # 插件实现，单文件 ESM
 │   ├── README.md                # 插件使用说明（英文）
-│   └── README.zh-CN.md          # 插件使用说明（中文）
+│   ├── README.zh-CN.md          # 插件使用说明（中文）
+│   ├── CHANGELOG.md             # 本版本变更说明（英文）
+│   └── CHANGELOG.zh-CN.md       # 本版本变更说明（中文）
 ├── tests/
 │   ├── contract/v1.schema.json  # 官方插件清单 JSON Schema
 │   ├── helpers/                 # mock 上游、宿主模拟、配置默认值
+│   ├── fixture.json             # 官方 CLI fixture（provider hooks）
 │   ├── plugin.test.mjs
 │   ├── hooks.test.mjs
 │   └── e2e.test.mjs
 ├── scripts/
 │   ├── check-source.mjs         # 单文件/无 I/O/大小检查
+│   ├── check-release.mjs        # README/CHANGELOG 市场格式检查
 │   └── smoke.mjs                # 可选的真实千帆冒烟
 ├── docs/
 │   ├── design.md
 │   ├── usage.md
 │   ├── development.md
-│   └── upstream-api.md
+│   ├── upstream-api.md
+│   └── marketplace.md
 ├── package.json
 └── README.md
 ```
@@ -47,11 +49,12 @@ New API 的插件是单文件、同步 ECMAScript 模块，运行在宿主 JS �
 ```bash
 npm install
 npm test
+npm run check
 ```
 
 测试内容（29 个）：
 
-- 用官方 `v1.schema.json` 校验 `meta`。
+- 用官方 `v1.schema.json` 校验 `meta`；`npm run check` 还校验 `plugin/README.md`/`CHANGELOG.md` 的市场格式。
 - 校验模型列表、路由（含 `/v1/models` 模型发现）、配置项、导出函数。
 - 校验源码是单文件、无 `import` / `require` / `fetch` / `eval` / `process.env`，大小小于 1 MiB。
 - 校验 `checkKey` 的接受和拒绝规则。
@@ -59,8 +62,22 @@ npm test
 - 校验 `prepareRequest` 的 `anthropic-version` 行为。
 - 校验所有已文档化错误码的状态、type、code、message，以及中英文切换。
 - 用本地 mock 千帆跑通 Chat、流式 Chat、Responses、Anthropic、模型发现和错误路径。
+- `tests/fixture.json` 供官方 `new-api plugin test` 重放 provider hooks。
 
 测试不会访问真实千帆，也不会消耗额度。
+
+### 3.1 官方 New API CLI
+
+从 <https://github.com/QuantumNous/new-api/releases/latest> 下载最新版 `new-api`（Windows 用 `.exe`），或使用 Docker `calciumion/new-api:latest`：
+
+```bash
+new-api plugin lint plugin/plugin.js
+new-api plugin test plugin/plugin.js --fixture tests/fixture.json
+```
+
+- `plugin lint` 用网关同一注册表编译插件，正常输出 `plugin pucong_qianfan-tokenplan@1.0.0 is valid`。
+- `plugin test` 按 `tests/fixture.json` 重放同步 hook，不发送网络请求；本 fixture 覆盖 `convertRequest`、`prepareRequest`、`checkKey`、`convertResponse`、`convertStreamEvent`，包括流式用量注入、模型发现、成功响应、401/403/429/未知状态和非法 Key。
+- 发布前这两条命令都必须通过。本次已用 v1.0.0-rc.52 的 Windows exe 验证：lint 通过，fixture 11/11 通过。
 
 ## 4. 测试助手
 
@@ -85,23 +102,22 @@ npm run smoke
 ## 6. 在真实 New API 上验证
 
 1. 启动/登录 New API，确认版本 ≥ v1.0.0-rc.50。
-2. 插件管理上传 `plugins/qianfan-tokenplan/1.0.0/plugin.js`，启用。
+2. 插件管理上传 `plugin/plugin.js`，启用。
 3. 创建类型 61 渠道，选择本插件，填真实专属 Key，勾选模型。
 4. 渠道测试：应返回 200；若返回 403 `model_not_supported`，换模型。
 5. 用 OpenAI SDK 调 `/v1/chat/completions`，用 Codex 调 `/v1/responses`，用 Claude Code 调 `/v1/messages`。
 6. 查看 New API 日志中的 prompt/completion tokens，确认来自上游 `usage`。
 7. 故意填错 Key，确认返回 401 且渠道按 New API 的策略自动禁用；改回正确 Key 后手动启用。
 
-## 7. 修改插件
+## 7. 修改与发布新版本
 
-1. 新建版本目录：`plugins/qianfan-tokenplan/<new-version>/plugin.js`。
-2. 更新 `meta.version`。
-3. 更新 `README.md` / `README.zh-CN.md` / `CHANGELOG.md`；如变化涉及渠道设置、模型、接口或计费，必须同步。
-4. 运行 `npm test`。
-5. 如果新增 hook、路由或配置项，先查 `pluginkit/v1.md` 和 `v1.schema.json`，确认宿主支持。
-6. 用官方 schema 重新校验；如果官方 schema 更新，替换 `tests/contract/v1.schema.json` 并注明来源。
+1. 直接修改 `plugin/plugin.js`，把 `meta.version` 提升到新的语义化版本。
+2. 用本版本的说明重写 `plugin/CHANGELOG.md`（以及 `CHANGELOG.zh-CN.md`），只写这个版本；如果渠道设置、模型、接口或计费有变化，同步更新 README。
+3. 运行 `npm test`，并用最新版 New API 运行 `new-api plugin lint plugin/plugin.js` 和 `new-api plugin test plugin/plugin.js --fixture tests/fixture.json`。
+4. 如果新增 hook、路由或配置项，先查 `pluginkit/v1.md` 和 `v1.schema.json`，确认宿主支持。
+5. 提交后打标签 `plugin/v<new-version>`（例如 `plugin/v1.1.0`）并推送；社区市场会检查新标签。
 
-不要修改已发布版本目录，否则同一 `key + version` 的源码会漂移，宿主/市场无法做完整性校验。
+已发布的标签不要移动：同一 `key + version` 的源码必须固定；修复已发布版本要发新版本。
 
 ## 8. 调试
 
