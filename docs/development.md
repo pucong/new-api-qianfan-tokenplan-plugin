@@ -4,6 +4,7 @@
 
 ```text
 new-api-qianfan-tokenplan-plugin/
+├── AGENTS.md                    # AI 代理项目指南（非市场发布文件）
 ├── plugin/                      # 市场发布目录（plugin.js + README + CHANGELOG）
 │   ├── plugin.js                # 插件实现，单文件 ESM
 │   ├── README.md                # 插件使用说明（英文）
